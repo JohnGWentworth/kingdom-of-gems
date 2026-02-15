@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kingdom of Gems - Epic Match</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@400;700&display=swap');
+
+        :root {
+            --bg-primary: #0f172a;   /* Slate 900 */
+            --bg-secondary: #334155; /* Slate 700 */
+            --accent-gold: #fbbf24;
+            --accent-crimson: #9f1239;
+        }
+
+        body {
+            font-family: 'Cinzel', serif;
+            background: radial-gradient(circle at center, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+            transition: background 1s ease;
+            touch-action: none;
+            overflow: hidden;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+            user-select: none;
+            -webkit-user-select: none;
+            color: #f8fafc;
+        }
+
+        /* Medieval Pattern Background */
+        .bg-pattern {
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 30L0 0v60h60V0L30 30z' fill='%23000000' fill-opacity='0.2' fill-rule='evenodd'/%3E%3C/svg%3E");
+            z-index: -1;
+            opacity: 0.4;
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.4;
+            animation: float 15s linear infinite;
+            filter: drop-shadow(0 0 5px gold);
+        }
+
+        @keyframes float {
+            0% { transform: translateY(110vh) rotate(0deg); }
+            100% { transform: translateY(-10vh) rotate(360deg); }
+        }
+
+        .candy {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            pointer-events: auto !important;
+        }
+
+        .candy.matched { transform: scale(0); opacity: 0; }
+        .candy.hammer-target { animation: pulse 0.5s infinite alternate; filter: brightness(1.5) drop-shadow(0 0 10px red); z-index: 50; }
+
+        /* Stone Block (Rock) */
+        .candy.rock div {
+            background: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h20v20H0z' fill='%23444'/%3E%3C/svg%3E") !important;
+            background-color: #333 !important;
+            border: 2px solid #555 !important;
+            box-shadow: inset 0 0 10px #000 !important;
+            color: #888 !important;
+            font-size: 1.5rem;
+            border-radius: 4px !important;
+        }
+
+        /* Quest Item (Ingredient) */
+        .candy.ingredient div {
+            background: radial-gradient(circle, rgba(251, 191, 36, 0.3) 0%, rgba(0,0,0,0) 70%) !important;
+            border: 2px solid #fbbf24 !important;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.5) !important;
+            border-radius: 50% !important;
+            animation: glow 2s infinite alternate;
+        }
+        @keyframes glow { from { box-shadow: 0 0 10px #fbbf24; } to { box-shadow: 0 0 25px #fbbf24; } }
+
+        /* NEW MECHANIC: THE BLIGHT (Spreading Block) */
+        .candy.blight div {
+            background: radial-gradient(circle, #4a044e, #1e1b4b) !important;
+            border: 2px solid #c084fc !important;
+            box-shadow: 0 0 10px #7e22ce !important;
+            border-radius: 30% !important;
+            animation: pulse-blight 2s infinite alternate;
+        }
+        .candy.blight::after {
+            content: '☠️'; font-size: 1.5rem; opacity: 0.6;
+        }
+        @keyframes pulse-blight { from { transform: scale(0.95); } to { transform: scale(1.05); } }
+
+        /* ROOTS / VINES (Lock) */
+        .candy.root::after {
+            content: '';
+            position: absolute;
+            inset: -5%;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5 35 Q 20 20 35 5 M 5 5 Q 20 20 35 35' stroke='%233f2e18' stroke-width='4' fill='none'/%3E%3C/svg%3E");
+            background-size: contain;
+            background-repeat: no-repeat;
+            z-index: 20;
+            filter: drop-shadow(1px 1px 2px black);
+        }
+        .candy.root {
+            cursor: not-allowed !important; 
+        }
+
+        /* Special Effects */
+        .candy.striped-h::after {
+            content: ''; position: absolute; inset: 10%; height: 4px; background: rgba(255,255,255,0.8); top: 50%; transform: translateY(-50%); box-shadow: 0 0 5px white;
+        }
+        .candy.striped-v::after {
+            content: ''; position: absolute; inset: 10%; width: 4px; background: rgba(255,255,255,0.8); left: 50%; transform: translateX(-50%); box-shadow: 0 0 5px white;
+        }
+        .candy.wrapped { filter: drop-shadow(0 0 5px gold); }
+        .candy.wrapped::before {
+            content: ''; position: absolute; inset: 0; border: 2px solid rgba(255,255,255,0.5); border-radius: 20%; animation: spin 3s linear infinite;
+        }
+        .candy.color-bomb div {
+            background: conic-gradient(#444, #999, #fff, #999, #444) !important;
+            border-radius: 50% !important;
+            border: 2px solid white !important;
+            animation: pulse 1s infinite alternate;
+            box-shadow: 0 0 15px white;
+        }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+
+        .shake { animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .grid-cell { 
+            background: rgba(0, 0, 0, 0.3); 
+            border-radius: 6px; 
+            border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5); 
+            position: relative;
+        }
+
+        /* FROST OVERLAY */
+        .frost-overlay {
+            background: rgba(200, 230, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.4), 0 0 10px rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(2px);
+            border-radius: 8px;
+            position: relative;
+        }
+        .frost-overlay::after {
+            content: ''; position: absolute; inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0l10 10-5 5 15 15 20-20-10-10z' fill='none' stroke='white' stroke-width='1' stroke-opacity='0.3'/%3E%3C/svg%3E");
+            opacity: 0.6;
+        }
+        .frost-overlay::before {
+            content: '❄️'; position: absolute; top: 2px; right: 2px; font-size: 10px; opacity: 0.8; filter: drop-shadow(0 0 2px white);
+        }
+
+        .score-pop {
+            position: absolute; animation: float-up 1s ease-out forwards; color: #fbbf24;
+            text-shadow: 2px 2px 0px #000; pointer-events: none; z-index: 200; font-weight: 900;
+            font-family: 'Cinzel', serif;
+        }
+
+        @keyframes float-up { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-80px); opacity: 0; } }
+
+        #game-board-container { position: relative; aspect-ratio: 1 / 1; width: 90vw; max-width: 450px; max-height: 55vh; }
+
+        .menu-screen {
+            position: fixed; inset: 0; background: inherit; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 500; transition: opacity 0.4s ease; overflow-y: auto;
+        }
+
+        .hidden-screen { opacity: 0 !important; pointer-events: none !important; display: none !important; }
+        
+        /* Fantasy Buttons */
+        .btn-epic {
+            background: linear-gradient(to bottom, #b91c1c, #7f1d1d);
+            color: #fef2f2; 
+            padding: 0.8rem 2.5rem; 
+            border: 2px solid #fbbf24; 
+            border-radius: 4px;
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            font-size: 1.1rem; 
+            box-shadow: 0 4px 0 #450a0a, 0 10px 15px rgba(0,0,0,0.5); 
+            transition: all 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            cursor: pointer;
+        }
+        .btn-epic:active { transform: translateY(4px); box-shadow: 0 0 0 #450a0a; }
+        .btn-epic:disabled { filter: grayscale(1); opacity: 0.6; pointer-events: none; }
+        
+        .btn-epic.gold {
+            background: linear-gradient(to bottom, #d97706, #b45309);
+            box-shadow: 0 4px 0 #78350f, 0 10px 15px rgba(0,0,0,0.5); 
+        }
+        .btn-epic.gold:active { box-shadow: 0 0 0 #78350f; }
+
+        .chapter-node {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95)); 
+            border: 1px solid #475569;
+            padding: 1rem;
+            border-radius: 8px; width: 100%; display: flex; align-items: center;
+            justify-content: space-between; 
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3); cursor: pointer; transition: transform 0.2s, border-color 0.2s;
+        }
+        .chapter-node:hover { transform: scale(1.02); border-color: #fbbf24; }
+
+        .level-node {
+            width: 55px; height: 55px; 
+            background: #334155; 
+            color: #cbd5e1; 
+            border-radius: 8px;
+            border: 1px solid #475569;
+            display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; font-size: 1.1rem;
+            box-shadow: 0 3px 0 #1e293b; cursor: pointer; position: relative;
+            font-family: 'Lato', sans-serif; font-weight: bold;
+        }
+        .level-node:active { transform: translateY(3px); box-shadow: none; }
+        .level-node.locked { background: #1e293b; color: #475569; border-color: #334155; box-shadow: none; cursor: default; }
+        .level-node.locked::after { content: '🔒'; position: absolute; font-size: 10px; top: 2px; right: 2px; opacity: 0.5; }
+        
+        .level-stars {
+            font-size: 8px;
+            color: #fbbf24;
+            margin-top: -2px;
+            letter-spacing: -1px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+
+        .power-up-btn {
+            background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(5px); border: 1px solid #475569;
+            border-radius: 8px; padding: 8px; display: flex; flex-direction: column;
+            align-items: center; gap: 2px; min-width: 70px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+        .power-up-btn.active { background: #450a0a; border-color: #ef4444; transform: scale(1.1); }
+        .power-up-btn:disabled { opacity: 0.3; filter: grayscale(1); }
+
+        .tab-btn { border-bottom: 2px solid transparent; transition: all 0.3s; color: #94a3b8; font-family: 'Cinzel', serif; }
+        .tab-btn.active { color: #fbbf24; border-bottom-color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+        }
+        
+        #game-screen {
+            width: 100%; height: 100%; display: flex; flex-direction: column;
+            align-items: center; justify-content: space-evenly; padding: 10px;
+        }
+
+        .stat-badge {
+            display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+            background: rgba(0, 0, 0, 0.6); 
+            border-radius: 4px; border: 1px solid #475569;
+            color: #f1f5f9; font-weight: bold; font-size: 0.9rem; font-family: 'Lato', sans-serif;
+        }
+
+        .life-regen-timer { font-size: 0.7rem; opacity: 0.6; font-family: monospace; color: #94a3b8; }
+
+        #level-intro {
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+        }
+
+        .intro-card {
+            background: #1e293b;
+            padding: 2rem;
+            border-radius: 12px;
+            border: 2px solid #fbbf24;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(251, 191, 36, 0.2);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            color: white;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        .font-lato { font-family: 'Lato', sans-serif; }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    <div id="particles-container"></div>
+
+    <!-- Main Menu -->
+    <div id="main-menu" class="menu-screen">
+        <div class="absolute top-6 flex gap-4 w-full justify-center">
+            <div class="stat-badge border-red-900/50 bg-red-950/40">
+                <span class="text-xl">❤️</span> <span id="menu-lives">5</span>
+                <span class="life-regen-timer" id="menu-regen-timer"></span>
+            </div>
+            <div class="stat-badge border-yellow-900/50 bg-yellow-950/40">
+                <span class="text-xl">🪙</span> <span id="menu-coins">...</span>
+            </div>
+        </div>
+
+        <div class="mb-6 mt-10 relative cursor-pointer" onclick="debugUnlock()" title="Tap 5 times for Developer Access">
+            <div class="absolute inset-0 bg-yellow-500 blur-3xl opacity-20 rounded-full"></div>
+            <span class="text-8xl relative drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)]">👑</span>
+        </div>
+        
+        <h1 class="text-5xl sm:text-6xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 to-yellow-600 drop-shadow-[0_2px_0_rgba(0,0,0,1)] mb-2 text-center px-4 font-black tracking-widest uppercase">Kingdom<br>of Gems</h1>
+        <p class="text-slate-400 text-sm mb-8 tracking-widest uppercase">Match 3 RPG Puzzle</p>
+
+        <div class="flex flex-col gap-5 w-64">
+            <button onclick="showScreen('chapter-select')" class="btn-epic">Enter Realm ⚔️</button>
+            <button onclick="showScreen('shop-screen')" class="btn-epic gold">Treasury 🪙</button>
+            <button id="daily-gift-btn" onclick="claimDailyReward()" class="btn-epic bg-purple-900 border-purple-400 hidden animate-pulse">King's Tribute 🎁</button>
+        </div>
+    </div>
+
+    <!-- Chapter Selection -->
+    <div id="chapter-select" class="menu-screen hidden-screen">
+        <div class="absolute top-4 flex gap-3 w-full justify-center px-4">
+            <div class="stat-badge">❤️ <span id="select-lives">5</span> <span class="life-regen-timer ml-1" id="select-regen-timer"></span></div>
+            <div class="stat-badge">🪙 <span id="select-coins">...</span></div>
+        </div>
+        <div class="w-full max-w-md h-full flex flex-col items-center py-16 px-6">
+            <h2 class="text-3xl text-yellow-500 mb-6 drop-shadow-md font-bold uppercase tracking-wider">World Map</h2>
+            <div id="chapter-list" class="flex flex-col gap-4 w-full overflow-y-auto custom-scrollbar flex-grow p-2"></div>
+            <button onclick="showScreen('main-menu')" class="mt-6 text-slate-300 hover:text-white font-cinzel text-sm border border-slate-700 px-6 py-2 rounded">← Return Home</button>
+        </div>
+    </div>
+
+    <!-- Level Selection -->
+    <div id="level-select" class="menu-screen hidden-screen">
+        <div class="w-full max-w-md h-full flex flex-col items-center py-8 px-4">
+            <div class="w-full flex justify-between items-center px-2 mb-4">
+                <button onclick="showScreen('chapter-select')" class="glass-panel text-slate-300 font-bold px-3 py-1 text-xs uppercase tracking-wide">← Map</button>
+                <div class="stat-badge">❤️ <span id="level-lives">5</span></div>
+                <div class="glass-panel px-3 py-1 text-yellow-500 font-bold flex gap-1 text-sm border-yellow-900/30"><span>🪙</span> <span id="level-coins">...</span></div>
+            </div>
+            <h2 id="current-chapter-title" class="text-2xl text-slate-200 drop-shadow-md mb-2 font-cinzel">Region 1</h2>
+            <div id="level-grid" class="grid grid-cols-4 gap-3 overflow-y-auto custom-scrollbar flex-grow w-full p-2 content-start"></div>
+        </div>
+    </div>
+
+    <!-- Shop Screen -->
+    <div id="shop-screen" class="menu-screen hidden-screen">
+        <div class="w-full max-w-md h-full flex flex-col items-center py-8 px-6">
+            <h2 class="text-3xl text-yellow-500 mb-4 font-cinzel font-bold">Royal Treasury</h2>
+            <div class="bg-slate-900/90 backdrop-blur-xl rounded-lg w-full shadow-2xl flex flex-col overflow-hidden border border-slate-700">
+                <div class="flex border-b border-slate-700 bg-slate-800">
+                    <button id="tab-powerups" onclick="setShopTab('powerups')" class="tab-btn active flex-1 py-4 font-bold text-lg">Armory</button>
+                    <button id="tab-coins" onclick="setShopTab('coins')" class="tab-btn flex-1 py-4 font-bold text-lg">Gold</button>
+                </div>
+                <div class="p-4 h-[380px] overflow-y-auto custom-scrollbar">
+                    <div id="shop-coins-header" class="bg-slate-800 p-3 rounded border border-slate-600 text-yellow-500 font-bold mb-6 text-center text-xl flex items-center justify-center gap-2">
+                        <span>Vault:</span><span id="shop-coins-val">...</span> 🪙
+                    </div>
+                    <div id="shop-powerups-list" class="flex flex-col gap-3">
+                        <div class="flex items-center justify-between p-4 bg-slate-800 rounded border border-slate-700">
+                            <div class="flex flex-col"><span class="text-lg font-bold text-red-400">❤️ Elixir of Life</span><span class="text-xs text-slate-400 font-lato">Restore full health</span></div>
+                            <button id="btn-refill-lives" onclick="refillLives()" class="bg-red-900 text-red-100 border border-red-700 px-4 py-1.5 rounded font-bold text-sm hover:bg-red-800">200 🪙</button>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-slate-800 rounded border border-slate-700">
+                            <div class="flex flex-col"><span class="text-lg font-bold text-blue-400">🔨 War Hammer</span><span class="text-xs text-slate-400 font-lato">Destroy 1 block</span></div>
+                            <button onclick="buyItem('hammer', 200)" class="bg-blue-900 text-blue-100 border border-blue-700 px-4 py-1.5 rounded font-bold text-sm hover:bg-blue-800">200 🪙</button>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-slate-800 rounded border border-slate-700">
+                            <div class="flex flex-col"><span class="text-lg font-bold text-purple-400">🌪️ Wind Spell</span><span class="text-xs text-slate-400 font-lato">Shuffle the board</span></div>
+                            <button onclick="buyItem('shuffle', 150)" class="bg-purple-900 text-purple-100 border border-purple-700 px-4 py-1.5 rounded font-bold text-sm hover:bg-purple-800">150 🪙</button>
+                        </div>
+                    </div>
+                    <div id="shop-irl-list" class="flex flex-col gap-3 hidden">
+                        <div class="flex items-center justify-between p-4 bg-slate-800 rounded border border-amber-900/50">
+                            <div class="flex flex-col"><span class="text-md font-bold text-amber-500">1,000 Gold 🪙</span><span class="text-[10px] text-slate-400">Pouch of Gold</span></div>
+                            <button onclick="simulatedAmazonPurchase('candy_coins_1000', 1000, 1.99)" class="bg-amber-700 text-white px-4 py-1.5 rounded font-bold text-sm border border-amber-500">$1.99</button>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-slate-800 rounded border border-amber-600/50 relative overflow-hidden">
+                             <div class="absolute top-0 right-0 bg-red-600 text-white text-[9px] px-2 py-0.5 font-bold">POPULAR</div>
+                            <div class="flex flex-col"><span class="text-md font-bold text-amber-400">5,000 Gold 🪙</span><span class="text-[10px] text-slate-400">Chest of Gold</span></div>
+                            <button onclick="simulatedAmazonPurchase('candy_coins_5000', 5000, 7.99)" class="bg-amber-600 text-white px-4 py-1.5 rounded font-bold text-sm border border-amber-400">$7.99</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="showScreen('main-menu')" class="mt-6 text-slate-400 hover:text-white font-cinzel">← Exit Treasury</button>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="hidden-screen">
+        <div class="text-center w-full px-2">
+            <div class="flex justify-between items-center mb-1">
+                <button onclick="showScreen('level-select')" class="glass-panel text-slate-300 font-bold px-4 py-1 text-xs uppercase">← Retreat</button>
+                <h2 id="level-title" class="text-xl text-yellow-500 drop-shadow-md font-cinzel font-bold">Level 1</h2>
+                <div class="stat-badge border-yellow-800 bg-yellow-900/20 text-yellow-500">🪙 <span id="game-coins">...</span></div>
+            </div>
+            <div class="glass-panel px-4 py-2 flex justify-center gap-12 text-white border-slate-600 bg-slate-900/50 mt-2">
+                <div class="flex flex-col items-center">
+                    <span id="objective-label" class="text-[10px] text-slate-400 uppercase tracking-widest font-lato">Glory</span>
+                    <div class="text-xl font-bold font-cinzel text-yellow-100">
+                        <span id="objective-current">0</span> / <span id="objective-target" class="opacity-60 text-sm">500</span>
+                    </div>
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="text-[10px] text-slate-400 uppercase tracking-widest font-lato">Turns</span>
+                    <div class="text-2xl font-bold font-cinzel text-white" id="moves">25</div>
+                </div>
+            </div>
+        </div>
+        <div id="game-board-container" class="my-4">
+            <div id="grid-bg" class="grid w-full h-full p-1 bg-slate-950/80 rounded border-4 border-slate-600 shadow-[0_0_20px_rgba(0,0,0,0.8)]"></div>
+            <div id="game-board" class="absolute inset-0 p-1 pointer-events-none"></div>
+            <!-- Frost Layer sitting on top -->
+            <div id="frost-layer" class="absolute inset-0 pointer-events-none grid w-full h-full p-1 gap-0" style="z-index: 20;"></div>
+        </div>
+        <div class="flex gap-4 px-6 py-3 rounded-xl glass-panel bg-slate-900/80 border-slate-700">
+            <button id="btn-hammer" onclick="activateHammer()" class="power-up-btn group">
+                <span class="text-2xl group-hover:scale-110 transition-transform">🔨</span>
+                <span class="text-[9px] font-bold text-slate-400 mt-1 uppercase tracking-wider">Smash (<span id="inv-hammer">0</span>)</span>
+            </button>
+            <button id="btn-shuffle" onclick="activateShuffle()" class="power-up-btn group">
+                <span class="text-2xl group-hover:scale-110 transition-transform">🌪️</span>
+                <span class="text-[9px] font-bold text-slate-400 mt-1 uppercase tracking-wider">Wind (<span id="inv-shuffle">0</span>)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Level Intro Screen -->
+    <div id="level-intro" class="fixed inset-0 flex items-center justify-center hidden-screen">
+        <div class="intro-card max-w-xs w-full mx-4">
+            <div class="text-4xl mb-2 text-yellow-500">⚔️</div>
+            <h3 id="intro-level-name" class="text-2xl text-white mb-1 font-cinzel font-bold">Level 1</h3>
+            <p id="intro-world-name" class="text-slate-400 text-xs uppercase tracking-widest mb-6 border-b border-slate-700 pb-4">The High Gardens</p>
+            <div class="bg-slate-800 p-4 rounded border border-slate-700 mb-8">
+                <p class="text-slate-500 uppercase tracking-widest text-[10px] mb-2 font-lato">Victory Condition:</p>
+                <p id="intro-goal-text" class="text-2xl text-yellow-400 font-bold font-cinzel">5,000 Glory</p>
+            </div>
+            <button id="intro-play-btn" class="btn-epic w-full py-4 text-xl">Battle!</button>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-container" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center z-[1000] backdrop-blur-sm">
+        <div class="bg-slate-900 p-8 rounded border-2 border-yellow-600 text-center shadow-2xl max-w-sm w-full relative overflow-hidden">
+            <!-- Shine effect -->
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-yellow-500 to-transparent opacity-50"></div>
+            
+            <div id="modal-icon" class="text-6xl mb-4 drop-shadow-[0_0_15px_rgba(251,191,36,0.5)]">🏆</div>
+            <h2 id="modal-title" class="text-3xl text-yellow-500 mb-2 font-cinzel font-bold">Victory!</h2>
+            
+            <!-- STAR RATING DISPLAY -->
+            <div id="modal-stars" class="flex justify-center gap-2 mb-4 hidden text-4xl text-slate-700">
+                <span id="star-1">★</span>
+                <span id="star-2">★</span>
+                <span id="star-3">★</span>
+            </div>
+
+            <p id="modal-text" class="text-lg text-slate-300 mb-4 font-lato">The realm is safe.</p>
+            
+            <div id="modal-reward" class="bg-slate-800 border border-slate-700 py-3 rounded text-yellow-400 font-bold text-xl mb-6 flex items-center justify-center gap-2 hidden">
+                <span>🪙</span> <span id="modal-reward-text">+50 Gold</span>
+            </div>
+            
+            <div class="flex gap-3 w-full">
+                 <button id="modal-btn-cancel" class="btn-epic bg-slate-700 border-slate-500 shadow-none flex-1 py-3 text-sm hidden" onclick="closeModal()">Retreat</button>
+                 <button id="modal-btn" class="btn-epic gold flex-1 text-lg py-3">Continue</button>
+            </div>
+
+            <button id="modal-btn-alt" class="mt-6 text-slate-500 text-xs uppercase tracking-widest hover:text-red-400 hidden" onclick="closeModal(true)">Surrender</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Audio Logic ---
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+            switch(type) {
+                case 'pop': 
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.exponentialRampToValueAtTime(50, now + 0.1);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(); osc.stop(now + 0.15);
+                    break;
+                case 'match': 
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.2);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(); osc.stop(now + 0.3);
+                    break;
+                case 'win': 
+                    osc.type = 'sawtooth';
+                    [261.63, 329.63, 392.00, 523.25].forEach((f, i) => { 
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(f, now + i*0.1);
+                        g.gain.setValueAtTime(0.1, now);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + 1.0);
+                        o.start(now + i*0.1); o.stop(now + 1.0);
+                    });
+                    break;
+            }
+        }
+
+        // --- Particle Logic ---
+        function createParticles() {
+            const container = document.getElementById('particles-container'); 
+            if(!container) return;
+            container.innerHTML = '';
+            for(let i=0; i<15; i++) {
+                const p = document.createElement('div'); p.className = 'particle text-xl';
+                p.innerText = ['⚔️', '🛡️', '💎', '👑', '🐉', '🔥'][Math.floor(Math.random()*6)];
+                p.style.left = Math.random() * 100 + 'vw'; p.style.animationDelay = Math.random() * 20 + 's';
+                p.style.fontSize = (10 + Math.random() * 15) + 'px'; container.appendChild(p);
+            }
+        }
+
+        // --- Game Constants ---
+        const MAX_LIVES = 5;
+        const REGEN_TIME = 30 * 60 * 1000;
+        const EXTRA_MOVES_COST = 100;
+        const CHAPTERS_TOTAL = 10;
+        const LEVELS_PER_CHAPTER = 100;
+        
+        // FANTASY LOOT ICONS
+        const CANDY_TYPES = [
+            { id: 'red', icon: '🍷', color: 'from-red-700 to-red-900' },       
+            { id: 'blue', icon: '💎', color: 'from-blue-600 to-blue-900' },    
+            { id: 'yellow', icon: '👑', color: 'from-yellow-500 to-yellow-700' }, 
+            { id: 'green', icon: '🌿', color: 'from-emerald-600 to-emerald-900' }, 
+            { id: 'orange', icon: '🛡️', color: 'from-orange-600 to-orange-800' }, 
+            { id: 'purple', icon: '💍', color: 'from-purple-600 to-purple-900' }  
+        ];
+
+        const WORLD_THEMES = [
+            { name: "The High Gardens", primary: "#0f172a", secondary: "#14532d" }, 
+            { name: "Iron Islands", primary: "#1e293b", secondary: "#0f172a" },     
+            { name: "Casterly Mines", primary: "#451a03", secondary: "#78350f" },   
+            { name: "Dragon's Landing", primary: "#450a0a", secondary: "#7f1d1d" }, 
+            { name: "The Wall", primary: "#1e293b", secondary: "#334155" },         
+            { name: "Dorne Sands", primary: "#7c2d12", secondary: "#ea580c" },      
+            { name: "Storm's End", primary: "#312e81", secondary: "#1e1b4b" },      
+            { name: "The Vale", primary: "#0284c7", secondary: "#0c4a6e" },        
+            { name: "Shadow Lands", primary: "#000000", secondary: "#3f3f46" },     
+            { name: "King's Landing", primary: "#b45309", secondary: "#78350f" }    
+        ];
+
+        // --- Game State & Persistence ---
+        const DEFAULT_DATA = { 
+            coins: 500, 
+            hammer: 2, 
+            shuffle: 2, 
+            lives: 5, 
+            lastLifeTime: Date.now(), 
+            unlockedLevel: 0, 
+            lastRewardDate: null,
+            carriedMoves: 0,
+            stars: {} // { levelIndex: 1|2|3 }
+        };
+
+        let userData = { ...DEFAULT_DATA };
+        let currentLevelIndex = 0;
+        let activeChapter = 0;
+        let board = []; 
+        let frostBoard = [];
+        let score = 0;
+        let moves = 0;
+        let ingredientsCollected = 0;
+        let frostCleared = 0;
+        let totalFrost = 0;
+        let isProcessing = false;
+        let hammerMode = false;
+        let dragTarget = null;
+        let touchStartPos = null;
+        let lastInteractionPos = null;
+        let blightClearedThisTurn = false;
+        
+        let debugClicks = 0;
+
+        // --- LOCAL STORAGE SYSTEM ---
+        function loadGameData() {
+            try {
+                const saved = localStorage.getItem('kingdomMatchData'); 
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    userData = { ...DEFAULT_DATA, ...parsed };
+                }
+            } catch (e) { console.error("Save load failed", e); }
+            checkLivesRegen(); checkDailyRewardStatus(); updateUI(); renderChapters();
+        }
+
+        function saveGameData() {
+            try { localStorage.setItem('kingdomMatchData', JSON.stringify(userData)); updateUI(); } 
+            catch (e) { console.error("Save failed", e); }
+        }
+
+        // --- DOM Elements ---
+        const boardEl = document.getElementById('game-board');
+        const gridBgEl = document.getElementById('grid-bg');
+        const frostLayerEl = document.getElementById('frost-layer');
+        const movesEl = document.getElementById('moves');
+        const objectiveLabel = document.getElementById('objective-label');
+        const objectiveCurrent = document.getElementById('objective-current');
+        const objectiveTarget = document.getElementById('objective-target');
+        const levelTitleEl = document.getElementById('level-title');
+
+        // --- Systems ---
+        function checkDailyRewardStatus() {
+            if (!userData) return;
+            const today = new Date().toDateString();
+            const giftBtn = document.getElementById('daily-gift-btn');
+            if (giftBtn) {
+                if (userData.lastRewardDate !== today) giftBtn.classList.remove('hidden');
+                else giftBtn.classList.add('hidden');
+            }
+        }
+
+        function checkLivesRegen() {
+            if (userData.lives >= MAX_LIVES) return;
+            const now = Date.now();
+            const elapsed = now - userData.lastLifeTime;
+            const livesToAdd = Math.floor(elapsed / REGEN_TIME);
+            if (livesToAdd > 0) {
+                userData.lives = Math.min(MAX_LIVES, userData.lives + livesToAdd);
+                userData.lastLifeTime = now - (elapsed % REGEN_TIME);
+                saveGameData();
+            }
+        }
+
+        setInterval(() => {
+            if (userData.lives < MAX_LIVES) { checkLivesRegen(); updateRegenTimers(); }
+            else { ['menu-regen-timer', 'select-regen-timer'].forEach(id => { const el = document.getElementById(id); if(el) el.innerText = 'MAX'; }); }
+        }, 1000);
+
+        function updateRegenTimers() {
+            const nextLifeAt = userData.lastLifeTime + REGEN_TIME;
+            const remaining = nextLifeAt - Date.now();
+            if (remaining <= 0) return;
+            const mins = Math.floor(remaining / 60000);
+            const secs = Math.floor((remaining % 60000) / 1000);
+            const timeStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            ['menu-regen-timer', 'select-regen-timer'].forEach(id => { const el = document.getElementById(id); if(el) el.innerText = timeStr; });
+        }
+
+        // --- Level Generation ---
+        function generateLevelConfig(idx) {
+            const world = Math.floor(idx / LEVELS_PER_CHAPTER);
+            const targetScore = 1000 + (idx * 75);
+            const size = idx < 30 ? 6 : idx < 100 ? 7 : idx < 400 ? 8 : 9;
+            const moves = Math.max(12, 35 - Math.floor((idx % LEVELS_PER_CHAPTER) / 8) - (world * 2));
+            
+            // Mechanic Introduction Logic
+            const isIngredientLevel = (idx + 1) % 5 === 0;
+            let potentialInhibitors = [];
+            if ((idx + 1) % 4 === 0) potentialInhibitors.push('rocks');
+            if ((world >= 1 && (idx % 3 === 0)) || (idx > 50 && idx % 7 === 0)) potentialInhibitors.push('frost');
+            if ((world >= 2) || (idx > 50 && idx % 6 === 0)) potentialInhibitors.push('roots');
+            if (idx >= 600 && (idx % 8 === 0)) potentialInhibitors.push('blight');
+
+            if (idx < 800 && potentialInhibitors.length > 2) {
+                if (potentialInhibitors.includes('frost')) {
+                    const otherMechanics = potentialInhibitors.filter(m => m !== 'frost');
+                    const keptMechanic = otherMechanics[otherMechanics.length - 1]; 
+                    potentialInhibitors = ['frost', keptMechanic];
+                } else {
+                    potentialInhibitors = potentialInhibitors.slice(-2);
+                }
+            }
+
+            const hasRocks = potentialInhibitors.includes('rocks');
+            const isFrostLevel = potentialInhibitors.includes('frost');
+            const hasRoots = potentialInhibitors.includes('roots');
+            const hasBlight = potentialInhibitors.includes('blight');
+
+            let type = 'score';
+            if (isIngredientLevel) type = 'ingredients';
+            else if (isFrostLevel) type = 'frost';
+
+            return { 
+                name: `Quest ${idx + 1}`, size, colors: idx < 15 ? 4 : idx < 80 ? 5 : 6, 
+                target: targetScore, moves, hasRocks, hasRoots, hasBlight,
+                type,
+                ingredientsNeeded: type === 'ingredients' ? Math.min(2 + Math.floor(idx / 50), 6) : 0
+            };
+        }
+
+        const LEVELS = Array.from({ length: 1000 }, (_, i) => generateLevelConfig(i));
+
+        // --- SCORING HELPER ---
+        function getBaseScore() {
+            return 50 + Math.floor(currentLevelIndex / 10);
+        }
+
+        // --- UI Updates ---
+        window.showScreen = (screenId) => {
+            document.querySelectorAll('.menu-screen, #game-screen, #level-intro').forEach(s => s.classList.add('hidden-screen'));
+            const el = document.getElementById(screenId);
+            if(el) el.classList.remove('hidden-screen');
+            document.getElementById('modal-container').classList.add('hidden');
+            hammerMode = false; 
+            const hb = document.getElementById('btn-hammer'); if(hb) hb.classList.remove('active');
+            document.querySelectorAll('.candy').forEach(c => c.classList.remove('hammer-target'));
+
+            if (screenId === 'level-select') renderLevelGrid();
+            updateUI();
+        };
+
+        function updateUI() {
+            ['menu-coins', 'shop-coins-val', 'select-coins', 'level-coins', 'game-coins'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.innerText = userData.coins.toLocaleString();
+            });
+            ['menu-lives', 'select-lives', 'level-lives'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.innerText = userData.lives;
+            });
+            const ih = document.getElementById('inv-hammer'); if(ih) ih.innerText = userData.hammer;
+            const is = document.getElementById('inv-shuffle'); if(is) is.innerText = userData.shuffle;
+            
+            const level = LEVELS[currentLevelIndex];
+            if (level.type === 'ingredients') {
+                if(objectiveLabel) objectiveLabel.innerText = "Relics";
+                if(objectiveCurrent) objectiveCurrent.innerText = ingredientsCollected;
+                if(objectiveTarget) objectiveTarget.innerText = level.ingredientsNeeded;
+            } else if (level.type === 'frost') {
+                if(objectiveLabel) objectiveLabel.innerText = "Frost";
+                if(objectiveCurrent) objectiveCurrent.innerText = frostCleared;
+                if(objectiveTarget) objectiveTarget.innerText = totalFrost;
+            } else {
+                if(objectiveLabel) objectiveLabel.innerText = "Glory";
+                if(objectiveCurrent) objectiveCurrent.innerText = score.toLocaleString();
+                if(objectiveTarget) objectiveTarget.innerText = level.target.toLocaleString();
+            }
+        }
+
+        function renderChapters() {
+            const list = document.getElementById('chapter-list'); if(!list) return;
+            list.innerHTML = '';
+            for (let i = 0; i < CHAPTERS_TOTAL; i++) {
+                const node = document.createElement('div'); node.className = 'chapter-node';
+                const firstLevel = i * LEVELS_PER_CHAPTER; const isLocked = firstLevel > userData.unlockedLevel;
+                const theme = WORLD_THEMES[i];
+                node.innerHTML = `<div class="flex flex-col"><span class="text-xl font-bold font-cinzel ${isLocked ? 'text-slate-500' : 'text-yellow-500'}">${theme.name}</span><span class="text-xs text-slate-400 font-lato">Levels ${firstLevel + 1} - ${firstLevel + 100}</span></div><div class="text-3xl ${isLocked ? 'opacity-30 grayscale' : 'text-white'}">${isLocked ? '🔒' : ['🏰', '🌊', '⛏️', '🐲', '❄️', '🦂', '🌩️', '🦅', '🌑', '👑'][i]}</div>`;
+                if (!isLocked) node.onclick = () => openChapter(i);
+                list.appendChild(node);
+            }
+        }
+
+        window.openChapter = (idx) => {
+            activeChapter = idx; updateWorldBackground(idx); 
+            const title = document.getElementById('current-chapter-title');
+            if(title) title.innerText = WORLD_THEMES[idx].name; 
+            renderLevelGrid(); showScreen('level-select');
+        };
+
+        function renderLevelGrid() {
+            const grid = document.getElementById('level-grid'); if(!grid) return;
+            grid.innerHTML = '';
+            const startIdx = activeChapter * LEVELS_PER_CHAPTER;
+            for (let i = startIdx; i < startIdx + LEVELS_PER_CHAPTER; i++) {
+                const node = document.createElement('div'); const isLocked = i > userData.unlockedLevel;
+                node.className = `level-node ${isLocked ? 'locked' : ''}`; 
+                node.innerHTML = `<span class="mb-1">${i + 1}</span>`;
+                
+                // --- STAR RATING DISPLAY ---
+                if (!isLocked && userData.stars[i]) {
+                    const stars = userData.stars[i];
+                    let starStr = '';
+                    for(let s=0; s<stars; s++) starStr += '★';
+                    node.innerHTML += `<div class="level-stars">${starStr}</div>`;
+                }
+
+                if (!isLocked) node.onclick = () => startLevel(i); grid.appendChild(node);
+            }
+        }
+
+        window.startLevel = (index) => {
+            if (userData.lives <= 0) { 
+                showModal("No Stamina", "Rest now, warrior.", "", "Visit Healer", () => showScreen('shop-screen'));
+                return; 
+            }
+            currentLevelIndex = index;
+            const level = LEVELS[index];
+            const worldIdx = Math.floor(index / LEVELS_PER_CHAPTER);
+            const lName = document.getElementById('intro-level-name'); if(lName) lName.innerText = level.name;
+            const wName = document.getElementById('intro-world-name'); if(wName) wName.innerText = WORLD_THEMES[worldIdx].name;
+            const gText = document.getElementById('intro-goal-text'); 
+            
+            let goalText = "";
+            if (level.type === 'ingredients') goalText = `Retrieve ${level.ingredientsNeeded} Relics`;
+            else if (level.type === 'frost') goalText = `Break All Ice`;
+            else goalText = `${level.target.toLocaleString()} Glory`;
+
+            if(gText) gText.innerText = goalText;
+            showScreen('level-intro');
+        }
+
+        function startGameAfterIntro() {
+            const level = LEVELS[currentLevelIndex];
+            const bonusMoves = userData.carriedMoves || 0;
+            moves = level.moves + bonusMoves;
+            score = 0; ingredientsCollected = 0; frostCleared = 0; blightClearedThisTurn = false;
+            if(movesEl) movesEl.innerText = moves; 
+            if (levelTitleEl) levelTitleEl.innerText = level.name;
+            setupGrid(level.size); 
+            showScreen('game-screen');
+            playSound('pop');
+            updateUI();
+            
+            if (bonusMoves > 0) {
+                setTimeout(() => showJuiceText(`+${bonusMoves} Saved Moves!`), 500);
+            }
+        }
+
+        // --- Core Board Logic ---
+        function setupGrid(size) {
+            gridBgEl.innerHTML = ''; boardEl.innerHTML = ''; frostLayerEl.innerHTML = '';
+            gridBgEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            gridBgEl.style.gridTemplateRows = `repeat(${size}, 1fr)`; 
+            frostLayerEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            frostLayerEl.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+
+            board = [];
+            frostBoard = [];
+            totalFrost = 0;
+
+            const level = LEVELS[currentLevelIndex];
+            
+            for (let r = 0; r < size; r++) {
+                board[r] = [];
+                frostBoard[r] = [];
+                for (let c = 0; c < size; c++) {
+                    const cell = document.createElement('div'); cell.className = 'grid-cell';
+                    cell.id = `cell-${r}-${c}`; 
+                    gridBgEl.appendChild(cell);
+
+                    const frostCell = document.createElement('div');
+                    frostCell.id = `frost-${r}-${c}`;
+                    if (level.type === 'frost' && Math.random() < 0.5) {
+                        frostBoard[r][c] = true;
+                        frostCell.className = 'frost-overlay';
+                        totalFrost++;
+                    } else {
+                        frostBoard[r][c] = false;
+                    }
+                    frostLayerEl.appendChild(frostCell);
+
+                    const isRockPos = level.hasRocks && ((r === 0 && c === 0) || (r === 0 && c === size-1) || (r === size-1 && c === 0) || (r === size-1 && c === size-1));
+                    let isRoot = false;
+                    if (level.hasRoots && !isRockPos && Math.random() < 0.15) {
+                        isRoot = true;
+                    }
+                    let isBlight = false;
+                    if (level.hasBlight && !isRockPos && !isRoot && Math.random() < 0.05) {
+                        isBlight = true;
+                    }
+
+                    if (isRockPos) createCandy(r, c, 'rock');
+                    else if (isBlight) createCandy(r, c, 'blight');
+                    else if (level.type === 'ingredients' && r === 0 && c === Math.floor(size/2)) createCandy(r, c, 'ingredient');
+                    else {
+                        const candy = createCandy(r, c);
+                        if (isRoot) {
+                            candy.isRoot = true;
+                            candy.el.classList.add('root');
+                        }
+                    }
+                }
+            }
+            clearInitialMatches(); updateUI();
+        }
+
+        function createCandy(r, c, specialType = null) {
+            const level = LEVELS[currentLevelIndex];
+            const type = CANDY_TYPES[Math.floor(Math.random() * level.colors)];
+            const candy = { id: Math.random().toString(36).substr(2, 9), type, r, c, special: specialType, el: document.createElement('div') };
+            candy.el.className = `candy p-1 ${specialType ? specialType : ''}`;
+            
+            if (specialType === 'rock') candy.el.innerHTML = `<div class="w-full h-full flex items-center justify-center"></div>`;
+            else if (specialType === 'blight') candy.el.innerHTML = `<div class="w-full h-full flex items-center justify-center"></div>`;
+            else if (specialType === 'ingredient') candy.el.innerHTML = `<div class="w-full h-full flex items-center justify-center text-4xl drop-shadow-lg">🏆</div>`;
+            else candy.el.innerHTML = `<div class="w-full h-full bg-gradient-to-br ${type.color} rounded-lg shadow-lg flex items-center justify-center text-xl sm:text-2xl border border-white/20">${type.icon}</div>`;
+            
+            candy.el.addEventListener('mousedown', (e) => onCandyInteraction(e, candy));
+            candy.el.addEventListener('touchstart', (e) => onCandyInteraction(e, candy), { passive: false });
+            if (r >= 0 && r < sizeAtIdx()) board[r][c] = candy;
+            boardEl.appendChild(candy.el); updateCandyPosition(candy);
+            return candy;
+        }
+
+        function sizeAtIdx() { return LEVELS[currentLevelIndex].size; }
+
+        function onCandyInteraction(e, candy) {
+            if (isProcessing || candy.special === 'rock' || candy.special === 'blight' || candy.special === 'ingredient') return;
+            if (candy.isRoot) { doShake(); return; }
+            if (hammerMode) { e.preventDefault(); e.stopPropagation(); useHammer(candy); return; }
+            if (candy.special === 'color-bomb') { lastInteractionPos = {r: candy.r, c: candy.c}; }
+            startDrag(e, candy);
+        }
+
+        function doShake() {
+            const el = document.getElementById('game-board-container');
+            if(el) { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 300); }
+            if (window.navigator && window.navigator.vibrate) window.navigator.vibrate(30);
+        }
+
+        async function triggerSpecial(candy, colorSwap = null) {
+            if (!candy || candy.isTriggered) return;
+            const r = candy.r, c = candy.c, size = sizeAtIdx();
+            const type = candy.special;
+            const targetColorId = colorSwap || candy.type.id;
+            candy.isTriggered = true; 
+            board[r][c] = null;
+            candy.el.classList.add('matched');
+            setTimeout(() => { if(candy.el.parentNode) candy.el.remove(); }, 300);
+            if (type === 'striped-h') { for(let i=0; i<size; i++) if (board[r][i]) collectSpecial(board[r][i]); }
+            else if (type === 'striped-v') { for(let i=0; i<size; i++) if (board[i][c]) collectSpecial(board[i][c]); }
+            else if (type === 'wrapped') { for(let i=r-1; i<=r+1; i++) for(let j=c-1; j<=c+1; j++) if (i>=0 && i<size && j>=0 && j<size && board[i][j]) collectSpecial(board[i][j]); }
+            else if (type === 'color-bomb') { for(let i=0; i<size; i++) for(let j=0; j<size; j++) if (board[i][j] && board[i][j].type.id === targetColorId) collectSpecial(board[i][j]); }
+            doShake(); playSound('match');
+        }
+
+        function collectSpecial(candy) {
+            if (!candy || candy.el.classList.contains('matched') || candy.special === 'ingredient') return;
+            const r = candy.r, c = candy.c;
+            
+            if (candy.isRoot) {
+                candy.isRoot = false;
+                candy.el.classList.remove('root');
+                score += Math.floor(getBaseScore() * 0.6); 
+            }
+
+            checkBreakAdjacentBlockers(r, c); 
+            checkBreakFrost(r, c); 
+
+            candy.el.classList.add('matched'); score += getBaseScore(); 
+            board[r][c] = null;
+            setTimeout(() => { if(candy.el.parentNode) candy.el.remove(); }, 300);
+            if (candy.special && candy.special !== 'rock' && candy.special !== 'blight' && !candy.isTriggered) triggerSpecial(candy);
+            updateUI();
+        }
+
+        function checkBreakFrost(r, c) {
+            if (frostBoard[r][c]) {
+                frostBoard[r][c] = false;
+                frostCleared++;
+                const frostCell = document.getElementById(`frost-${r}-${c}`);
+                if (frostCell) frostCell.className = ''; 
+                score += Math.floor(getBaseScore() * 0.4); 
+            }
+        }
+
+        function checkBreakAdjacentBlockers(r, c) {
+            const neighbors = [{r: r-1, c}, {r: r+1, c}, {r, c: c-1}, {r, c: c+1}];
+            neighbors.forEach(n => {
+                if (board[n.r] && board[n.r][n.c]) {
+                    const target = board[n.r][n.c];
+                    if (target.special === 'rock') {
+                        target.el.classList.add('matched'); 
+                        score += (getBaseScore() * 4); 
+                        board[n.r][n.c] = null;
+                        setTimeout(() => { if(target.el.parentNode) target.el.remove(); }, 300);
+                    } else if (target.special === 'blight') {
+                        target.el.classList.add('matched');
+                        score += (getBaseScore() * 5);
+                        board[n.r][n.c] = null;
+                        blightClearedThisTurn = true; 
+                        setTimeout(() => { if(target.el.parentNode) target.el.remove(); }, 300);
+                        showScorePop(getBaseScore() * 5, target.el);
+                    }
+                }
+            });
+        }
+
+        function expandBlight() {
+            if (blightClearedThisTurn) return; 
+            const size = sizeAtIdx();
+            const blightNodes = [];
+            for(let r=0; r<size; r++) {
+                for(let c=0; c<size; c++) {
+                    if (board[r][c] && board[r][c].special === 'blight') {
+                        blightNodes.push({r,c});
+                    }
+                }
+            }
+            if (blightNodes.length === 0) return; 
+            const source = blightNodes[Math.floor(Math.random() * blightNodes.length)];
+            const neighbors = [{r: source.r-1, c: source.c}, {r: source.r+1, c: source.c}, {r: source.r, c: source.c-1}, {r: source.r, c: source.c+1}];
+            neighbors.sort(() => Math.random() - 0.5);
+            for (let n of neighbors) {
+                if (n.r >= 0 && n.r < size && n.c >= 0 && n.c < size && board[n.r][n.c]) {
+                    const target = board[n.r][n.c];
+                    if (!target.special && !target.isRoot) {
+                        board[n.r][n.c].el.remove(); 
+                        createCandy(n.r, n.c, 'blight'); 
+                        showJuiceText("Corruption Spreads!");
+                        break; 
+                    }
+                }
+            }
+        }
+
+        async function useHammer(candy) {
+            if (!board[candy.r] || board[candy.r][candy.c] !== candy || candy.special === 'ingredient') return;
+            isProcessing = true; userData.hammer--; saveGameData(); hammerMode = false;
+            
+            const hb = document.getElementById('btn-hammer'); if(hb) hb.classList.remove('active');
+            document.querySelectorAll('.candy').forEach(c => c.classList.remove('hammer-target'));
+
+            checkBreakFrost(candy.r, candy.c); 
+
+            if (candy.isRoot) {
+                candy.isRoot = false;
+                candy.el.classList.remove('root');
+            }
+
+            if (candy.special === 'rock' || candy.special === 'blight') { 
+                candy.el.classList.add('matched'); 
+                board[candy.r][candy.c] = null; 
+                if (candy.special === 'blight') blightClearedThisTurn = true;
+            }
+            else if (candy.special) triggerSpecial(candy);
+            else { candy.el.classList.add('matched'); board[candy.r][candy.c] = null; checkBreakAdjacentBlockers(candy.r, candy.c); }
+            
+            score += (getBaseScore() * 2); 
+            showScorePop(getBaseScore() * 2, candy.el);
+            
+            setTimeout(() => { if (candy.el.parentNode) candy.el.remove(); }, 300);
+            await new Promise(r => setTimeout(r, 300)); await applyGravity(); await processMatches();
+            isProcessing = false; playSound('pop');
+            updateUI();
+        }
+
+        function updateCandyPosition(candy) {
+            const size = 100 / sizeAtIdx(); candy.el.style.width = `${size}%`; candy.el.style.height = `${size}%`;
+            candy.el.style.left = `${candy.c * size}%`; candy.el.style.top = `${candy.r * size}%`;
+            candy.el.style.pointerEvents = 'auto';
+        }
+
+        function startDrag(e, candy) {
+            if (moves <= 0 || candy.special === 'rock' || candy.special === 'blight' || candy.special === 'ingredient') return; 
+            e.preventDefault(); dragTarget = candy;
+            const pos = e.touches ? e.touches[0] : e; touchStartPos = { x: pos.clientX, y: pos.clientY };
+            window.addEventListener('mousemove', handleDrag); window.addEventListener('touchmove', handleDrag, { passive: false });
+            window.addEventListener('mouseup', endDrag); window.addEventListener('touchend', endDrag);
+        }
+
+        function handleDrag(e) {
+            if (!dragTarget) return; const pos = e.touches ? e.touches[0] : e;
+            const dx = pos.clientX - touchStartPos.x, dy = pos.clientY - touchStartPos.y;
+            if (Math.abs(dx) > 30 || Math.abs(dy) > 30) {
+                let tr = dragTarget.r, tc = dragTarget.c; const limit = sizeAtIdx();
+                if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1; else tr += dy > 0 ? 1 : -1;
+                
+                if (board[tr] && board[tr][tc] && (board[tr][tc].isRoot || board[tr][tc].special === 'blight')) {
+                    // Do nothing
+                } else if (tr >= 0 && tr < limit && tc >= 0 && tc < limit && board[tr][tc] && board[tr][tc].special !== 'rock' && board[tr][tc].special !== 'ingredient') { 
+                    lastInteractionPos = {r: tr, c: tc}; swapCandies(dragTarget.r, dragTarget.c, tr, tc); 
+                }
+                endDrag();
+            }
+        }
+
+        function endDrag() { dragTarget = null; window.removeEventListener('mousemove', handleDrag); window.removeEventListener('touchmove', handleDrag); window.removeEventListener('mouseup', endDrag); window.removeEventListener('touchend', endDrag); }
+
+        async function swapCandies(r1, c1, r2, c2) {
+            isProcessing = true; 
+            blightClearedThisTurn = false; // Reset blight tracker for this turn
+
+            const c1o = board[r1][c1], c2o = board[r2][c2];
+            if (!c1o || !c2o) { isProcessing = false; return; }
+            if (c1o.special === 'color-bomb' || c2o.special === 'color-bomb') {
+                moves--; if(movesEl) movesEl.innerText = moves; 
+                const bomb = c1o.special === 'color-bomb' ? c1o : c2o; const other = c1o.special === 'color-bomb' ? c2o : c1o;
+                await triggerSpecial(bomb, other.type.id); await applyGravity();
+                await processMatches(); checkWinLoss(); isProcessing = false; return;
+            }
+            c1o.r = r2; c1o.c = c2; c2o.r = r1; c2o.c = c1; board[r2][c2] = c1o; board[r1][c1] = c2o; updateCandyPosition(c1o); updateCandyPosition(c2o);
+            await new Promise(r => setTimeout(r, 300));
+            if (checkHasMatches()) { 
+                moves--; if(movesEl) movesEl.innerText = moves; 
+                const matches = getMatchAt(r1, c1).concat(getMatchAt(r2, c2)); matches.forEach(p => checkBreakAdjacentBlockers(p.r, p.c)); 
+                await processMatches(); 
+                
+                // --- BLIGHT CHECK ---
+                // If the turn ended and we didn't clear blight, it grows!
+                expandBlight();
+
+                checkWinLoss(); playSound('pop'); 
+            }
+            else { c1o.r = r1; c1o.c = c1; c2o.r = r2; c2o.c = c2; board[r1][c1] = c1o; board[r2][c2] = c2o; updateCandyPosition(c1o); updateCandyPosition(c2o); }
+            isProcessing = false;
+        }
+
+        function checkHasMatches() {
+            const size = sizeAtIdx();
+            for (let r=0; r<size; r++) for (let c=0; c<size; c++) if (getMatchAt(r, c).length >= 3) return true;
+            return false;
+        }
+
+        function getMatchAt(r, c) {
+            const size = sizeAtIdx(); if (!board[r] || !board[r][c] || board[r][c].special === 'rock' || board[r][c].special === 'blight' || board[r][c].special === 'ingredient') return [];
+            const id = board[r][c].type.id; let h = [{r, c}], v = [{r, c}];
+            for (let i = c+1; i < size && board[r][i]?.type.id === id && board[r][i]?.special !== 'rock' && board[r][i]?.special !== 'blight' && board[r][i]?.special !== 'ingredient'; i++) h.push({r, c: i});
+            for (let i = c-1; i >= 0 && board[r][i]?.type.id === id && board[r][i]?.special !== 'rock' && board[r][i]?.special !== 'blight' && board[r][i]?.special !== 'ingredient'; i--) h.push({r, c: i});
+            for (let i = r+1; i < size && board[i]?.[c]?.type.id === id && board[i]?.[c]?.special !== 'rock' && board[i]?.[c]?.special !== 'blight' && board[i]?.[c]?.special !== 'ingredient'; i++) v.push({r: i, c});
+            for (let i = r-1; i >= 0 && board[i]?.[c]?.type.id === id && board[i]?.[c]?.special !== 'rock' && board[i]?.[c]?.special !== 'blight' && board[i]?.[c]?.special !== 'ingredient'; i--) v.push({r: i, c});
+            let res = []; if (h.length >= 3) res = res.concat(h); if (v.length >= 3) res = res.concat(v); return res;
+        }
+
+        async function processMatches() {
+            const size = sizeAtIdx(); let found = true;
+            while (found) {
+                found = false; let matchGroups = []; let checked = new Set();
+                for (let r=0; r<size; r++) {
+                    for (let c=0; c<size; c++) {
+                        if (checked.has(`${r},${c}`) || !board[r][c] || board[r][c].special === 'rock' || board[r][c].special === 'blight' || board[r][c].special === 'ingredient') continue;
+                        const m = getMatchAt(r, c);
+                        if (m.length >= 3) {
+                            found = true; const group = { typeId: board[r][c].type.id, positions: m, horizontalLen: 0, verticalLen: 0 };
+                            const row = m.filter(p => p.r === r); const col = m.filter(p => p.c === c);
+                            group.horizontalLen = row.length; group.verticalLen = col.length;
+                            m.forEach(p => checked.add(`${p.r},${p.c}`)); matchGroups.push(group);
+                        }
+                    }
+                }
+                if (!found) break;
+                if (matchGroups.length >= 2) showJuiceText("Divine!");
+                if (matchGroups.some(g => g.positions.length >= 5)) showJuiceText("Legendary!");
+                for (const group of matchGroups) {
+                    let specialType = null;
+                    if (group.horizontalLen >= 5 || group.verticalLen >= 5) specialType = 'color-bomb';
+                    else if (group.horizontalLen >= 3 && group.verticalLen >= 3) specialType = 'wrapped';
+                    else if (group.horizontalLen === 4) specialType = 'striped-v';
+                    else if (group.verticalLen === 4) specialType = 'striped-h';
+                    let spawnPos = lastInteractionPos || group.positions[0];
+                    if (!group.positions.some(p => p.r === spawnPos.r && p.c === spawnPos.c)) spawnPos = group.positions[0];
+                    
+                    score += group.positions.length * (getBaseScore() / 2); 
+                    const firstEl = board[spawnPos.r][spawnPos.c]?.el; if(firstEl) showScorePop(group.positions.length * (getBaseScore() / 2), firstEl); 
+                    
+                    group.positions.forEach(pos => {
+                        const candy = board[pos.r][pos.c];
+                        if (candy) { 
+                            checkBreakAdjacentBlockers(pos.r, pos.c); 
+                            checkBreakFrost(pos.r, pos.c); 
+                            
+                            if (candy.special && !candy.isTriggered) triggerSpecial(candy); 
+                            candy.el.classList.add('matched'); 
+                            const el = candy.el; setTimeout(() => { if(el.parentNode) el.remove(); }, 300); 
+                            board[pos.r][pos.c] = null; 
+                        }
+                    });
+                    if (specialType) createCandy(spawnPos.r, spawnPos.c, specialType);
+                    updateUI(); 
+                }
+                lastInteractionPos = null; await new Promise(r => setTimeout(r, 350)); await applyGravity(); await new Promise(r => setTimeout(r, 300));
+            }
+        }
+
+        async function applyGravity() {
+            const size = sizeAtIdx();
+            for (let c=0; c<size; c++) {
+                let empty = size - 1;
+                for (let r=size-1; r>=0; r--) {
+                    if (board[r][c]) {
+                        const candy = board[r][c];
+                        if (candy.special === 'rock' || candy.special === 'blight') {
+                            empty = r - 1;
+                        } else {
+                            if (candy.isRoot) {
+                                empty = r - 1;
+                                continue;
+                            }
+
+                            board[r][c] = null;
+                            board[empty][c] = candy;
+                            candy.r = empty;
+                            if (candy.special === 'ingredient' && empty === size - 1) {
+                                ingredientsCollected++; candy.el.classList.add('matched'); 
+                                score += (getBaseScore() * 10); 
+                                board[empty][c] = null;
+                                setTimeout(() => { if(candy.el.parentNode) candy.el.remove(); }, 300); playSound('win'); updateUI();
+                            } else { updateCandyPosition(candy); empty--; }
+                        }
+                    }
+                }
+                for (let r=empty; r>=0; r--) {
+                    const level = LEVELS[currentLevelIndex];
+                    const activeIngredients = countIngredientsOnBoard();
+                    const totalSoFar = ingredientsCollected + activeIngredients;
+                    if (level.type === 'ingredients' && totalSoFar < level.ingredientsNeeded && Math.random() < 0.1) {
+                        createCandy(r, c, 'ingredient');
+                    } else {
+                        const newC = createCandy(-1, c);
+                        board[r][c] = newC;
+                        newC.r = r;
+                        setTimeout(() => updateCandyPosition(newC), 50);
+                    }
+                }
+            }
+        }
+
+        function countIngredientsOnBoard() {
+            let count = 0;
+            for(let r=0; r<sizeAtIdx(); r++) for(let c=0; c<sizeAtIdx(); c++) if (board[r][c] && board[r][c].special === 'ingredient') count++;
+            return count;
+        }
+
+        function showJuiceText(text) {
+            const el = document.createElement('div'); el.className = 'fixed inset-0 flex items-center justify-center pointer-events-none z-[3000]';
+            el.innerHTML = `<div class="text-6xl text-yellow-400 drop-shadow-[0_4px_0_rgba(0,0,0,1)] animate-bounce font-black uppercase font-cinzel" style="text-shadow: 0 0 20px rgba(251,191,36,0.5)">${text}</div>`;
+            document.body.appendChild(el); setTimeout(() => el.remove(), 800);
+        }
+
+        function clearInitialMatches() {
+            const size = sizeAtIdx(); let found = true;
+            while(found) {
+                found = false;
+                for (let r=0; r<size; r++) for (let c=0; c<size; c++) {
+                    const m = getMatchAt(r, c); if (m.length >= 3) { found = true; if (board[r][c] && board[r][c].el) board[r][c].el.remove(); createCandy(r, c); }
+                }
+            }
+        }
+
+        function showScorePop(val, el) {
+            if (!el) return; const pop = document.createElement('div'); pop.className = 'score-pop text-2xl font-bold'; pop.innerText = `+${Math.floor(val)}`;
+            const r = el.getBoundingClientRect(); pop.style.left = `${r.left + r.width/2}px`; pop.style.top = `${r.top}px`;
+            document.body.appendChild(pop); setTimeout(() => pop.remove(), 1000);
+        }
+
+        function checkWinLoss() {
+            const level = LEVELS[currentLevelIndex];
+            let won = false;
+            
+            if (level.type === 'ingredients') {
+                won = ingredientsCollected >= level.ingredientsNeeded;
+            } else if (level.type === 'frost') {
+                won = frostCleared >= totalFrost;
+            } else {
+                won = score >= level.target;
+            }
+
+            if (won) {
+                const reward = 50 + Math.floor(currentLevelIndex / 10) * 10;
+                userData.coins += reward; if (currentLevelIndex === userData.unlockedLevel) userData.unlockedLevel++;
+                
+                userData.carriedMoves = moves; 
+                
+                // --- EFFICIENCY BONUS (New Logic) ---
+                // Reward the player significantly for every move they saved.
+                // 5x Base Score per move ensures that finishing early rewards stars.
+                const efficiencyBonus = moves * (getBaseScore() * 5);
+                score += efficiencyBonus;
+                
+                // --- STAR RATING CALCULATION ---
+                let stars = 1;
+                if (score >= level.target * 2.2) stars = 3;
+                else if (score >= level.target * 1.5) stars = 2;
+                
+                // Save best score
+                if (!userData.stars[currentLevelIndex] || stars > userData.stars[currentLevelIndex]) {
+                    userData.stars[currentLevelIndex] = stars;
+                }
+
+                saveGameData(); playSound('win');
+                
+                // We pass the stars to showModal to animate them
+                showModal("Victory!", "The realm is secure!", `+${reward} Gold`, "Continue", () => {
+                    if (currentLevelIndex < LEVELS.length - 1) startLevel(currentLevelIndex + 1); else showScreen('chapter-select');
+                }, false, stars);
+                
+                // Optional: Show the bonus points as a juice text effect right before modal
+                if (efficiencyBonus > 0) {
+                    showJuiceText(`Bonus: +${efficiencyBonus.toLocaleString()}`);
+                }
+
+            } else if (moves <= 0) showBuyMovesPrompt();
+        }
+
+        function showBuyMovesPrompt() {
+            showModal("Defeat Imminent!", "Rally your strength?", `100 Gold for +5 Turns`, "Rally", purchaseExtraMoves, true);
+        }
+
+        async function purchaseExtraMoves() {
+            if (userData.coins >= EXTRA_MOVES_COST) {
+                userData.coins -= EXTRA_MOVES_COST; moves += 5; if(movesEl) movesEl.innerText = moves;
+                saveGameData(); closeModal();
+            } else { 
+                closeModal();
+                showModal("Insufficient Gold", "The coffers are empty.", "Visit the Treasury", "Treasury", () => showScreen('shop-screen'));
+            }
+        }
+
+        window.closeModal = async (isFailure = false) => {
+            if (isFailure) {
+                if (userData.lives === MAX_LIVES) userData.lastLifeTime = Date.now();
+                userData.lives = Math.max(0, userData.lives - 1); 
+                userData.carriedMoves = 0;
+                saveGameData(); showScreen('level-select');
+            }
+            document.getElementById('modal-container').classList.add('hidden');
+            document.getElementById('modal-btn-cancel').classList.add('hidden');
+            document.getElementById('modal-btn-alt').classList.add('hidden');
+            document.getElementById('modal-reward').classList.add('hidden');
+            document.getElementById('modal-stars').classList.add('hidden');
+        };
+
+        function showModal(title, text, rewardText, btn, cb, showCancel = false, starCount = 0) {
+            const mt = document.getElementById('modal-title'); if(mt) mt.innerText = title;
+            const mx = document.getElementById('modal-text'); if(mx) mx.innerText = text;
+            
+            const mr = document.getElementById('modal-reward');
+            if(rewardText) {
+                mr.classList.remove('hidden');
+                document.getElementById('modal-reward-text').innerText = rewardText;
+            } else {
+                mr.classList.add('hidden');
+            }
+
+            const ms = document.getElementById('modal-stars');
+            if (starCount > 0) {
+                ms.classList.remove('hidden');
+                document.getElementById('star-1').style.color = starCount >= 1 ? '#fbbf24' : '#475569';
+                document.getElementById('star-2').style.color = starCount >= 2 ? '#fbbf24' : '#475569';
+                document.getElementById('star-3').style.color = starCount >= 3 ? '#fbbf24' : '#475569';
+            } else {
+                ms.classList.add('hidden');
+            }
+
+            const mi = document.getElementById('modal-icon'); 
+            if(mi) {
+                if (starCount > 0) mi.classList.add('hidden'); // Hide icon if stars are shown
+                else {
+                    mi.classList.remove('hidden');
+                    mi.innerText = (title.includes("Defeat") || title.includes("Insufficient") || title.includes("Stamina")) ? "⏳" : "🏆";
+                }
+            }
+            
+            const mb = document.getElementById('modal-btn'); 
+            if(mb) { mb.innerText = btn; mb.onclick = cb; }
+            
+            const mc = document.getElementById('modal-container'); if(mc) mc.classList.remove('hidden');
+
+            const mbc = document.getElementById('modal-btn-cancel');
+            if(showCancel) {
+                mbc.classList.remove('hidden');
+            } else {
+                mbc.classList.add('hidden');
+            }
+        }
+
+        function updateWorldBackground(idx) {
+            const theme = WORLD_THEMES[idx] || WORLD_THEMES[0];
+            document.documentElement.style.setProperty('--bg-primary', theme.primary);
+            document.documentElement.style.setProperty('--bg-secondary', theme.secondary);
+        }
+
+        window.claimDailyReward = async () => { 
+            userData.coins += 250; 
+            userData.lastRewardDate = new Date().toDateString(); 
+            document.getElementById('daily-gift-btn').classList.add('hidden'); 
+            saveGameData();
+            showModal("King's Tribute", "The tax collectors have returned.", "+250 Gold", "Excellent", () => closeModal());
+        };
+        
+        window.debugUnlock = () => {
+            debugClicks++;
+            if (debugClicks === 5) {
+                userData.unlockedLevel = 999;
+                userData.coins += 50000;
+                saveGameData();
+                renderChapters();
+                showModal("Developer Access", "All Realms Unlocked", "+50,000 Gold", "Proceed", () => closeModal());
+            }
+        };
+
+        window.setShopTab = (tab) => { const tP = document.getElementById('tab-powerups'); if(tP) tP.classList.toggle('active', tab === 'powerups'); const tC = document.getElementById('tab-coins'); if(tC) tC.classList.toggle('active', tab === 'coins'); const lP = document.getElementById('shop-powerups-list'); if(lP) lP.classList.toggle('hidden', tab !== 'powerups'); const lI = document.getElementById('shop-irl-list'); if(lI) lI.classList.toggle('hidden', tab !== 'coins'); };
+        
+        window.simulatedAmazonPurchase = (sku, coinCount, price) => { 
+             showModal("Confirm Tribute", `Offer $${price} for ${coinCount} Gold?`, "", "Offer", () => {
+                 userData.coins += coinCount; saveGameData(); 
+                 closeModal();
+                 showModal("Tribute Accepted", "The King is pleased.", `+${coinCount} Gold`, "Huzzah!", () => closeModal());
+             }, true);
+        };
+
+        window.buyItem = async (type, cost) => { 
+            if (userData.coins >= cost) { 
+                userData.coins -= cost; userData[type] += 3; saveGameData(); 
+                showModal("Acquired!", "Added to your armory.", "+3 Items", "Accept", () => closeModal());
+            } else { 
+                showModal("Insufficient Gold", "The coffers are empty.", "", "Treasury", () => setShopTab('coins'));
+            } 
+        };
+
+        window.refillLives = async () => { 
+            if (userData.coins >= 200) { 
+                userData.coins -= 200; userData.lives = MAX_LIVES; userData.lastLifeTime = Date.now(); saveGameData(); 
+                showModal("Restored!", "Your stamina is full!", "Ready for battle", "Charge!", () => closeModal());
+            } else { 
+                showModal("Insufficient Gold", "The coffers are empty.", "", "Treasury", () => setShopTab('coins')); 
+            } 
+        };
+
+        window.activateHammer = () => { 
+            if (userData.hammer > 0 && !isProcessing) { 
+                hammerMode = !hammerMode; 
+                const hb = document.getElementById('btn-hammer'); if(hb) hb.classList.toggle('active', hammerMode); 
+                document.querySelectorAll('.candy').forEach(c => c.classList.toggle('hammer-target', hammerMode)); 
+            } else if (userData.hammer <= 0) {
+                 showModal("No Warhammers", "Visit the armory?", "", "Treasury", () => showScreen('shop-screen'), true);
+            }
+        };
+
+        window.activateShuffle = async () => { 
+            if (userData.shuffle > 0 && !isProcessing) { 
+                isProcessing = true; 
+                userData.shuffle--; 
+                saveGameData(); 
+                
+                // 1. Identify Movable Candies vs Fixed Obstacles
+                const size = sizeAtIdx();
+                let movables = [];
+                let emptySlots = []; // Slots (r,c) where we took a candy from
+
+                for(let r=0; r<size; r++) {
+                    for(let c=0; c<size; c++) {
+                        const candy = board[r][c];
+                        if (!candy) continue; // Should not happen in full grid, but safety first
+                        
+                        // Check if item is pinned down
+                        const isFixed = candy.special === 'rock' || 
+                                      candy.special === 'blight' || 
+                                      candy.isRoot; // Roots hold the candy in place
+                        
+                        if (!isFixed) {
+                            movables.push(candy);
+                            emptySlots.push({r, c});
+                            
+                            // Visual: Shrink out
+                            candy.el.style.transform = 'scale(0) rotate(360deg)';
+                            candy.el.style.opacity = '0.5';
+                        }
+                    }
+                }
+
+                // 2. Wait for visual effect
+                await new Promise(r => setTimeout(r, 400));
+
+                // 3. Shuffle the movables array (Fisher-Yates)
+                for (let i = movables.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [movables[i], movables[j]] = [movables[j], movables[i]];
+                }
+
+                // 4. Place them back into the empty slots
+                emptySlots.forEach((slot, index) => {
+                    const candy = movables[index];
+                    
+                    // Update Board Data
+                    board[slot.r][slot.c] = candy;
+                    candy.r = slot.r;
+                    candy.c = slot.c;
+                    
+                    // Update Visuals
+                    updateCandyPosition(candy);
+                    
+                    // Restore appearance
+                    setTimeout(() => {
+                        candy.el.style.transform = 'scale(1) rotate(0deg)';
+                        candy.el.style.opacity = '1';
+                    }, 50);
+                });
+
+                // 5. Short pause before resuming play
+                await new Promise(r => setTimeout(r, 300));
+                
+                // Optional: Check for matches created by shuffle
+                await processMatches();
+                
+                isProcessing = false; 
+            } else if (userData.shuffle <= 0) {
+                 showModal("No Spells", "Visit the armory?", "", "Treasury", () => showScreen('shop-screen'), true);
+            }
+        };
+
+        // Initialize Game
+        createParticles();
+        loadGameData();
+        
+        const playBtn = document.getElementById('intro-play-btn');
+        if(playBtn) playBtn.addEventListener('click', startGameAfterIntro);
+        
+        window.startGameAfterIntro = startGameAfterIntro;
+        
+    </script>
+</body>
+</html>
